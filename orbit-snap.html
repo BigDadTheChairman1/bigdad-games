@@ -413,13 +413,14 @@
     html, body { height: auto; overflow: visible; }
     .app { height: 100vh; height: 100dvh; min-height: 540px; }
     .ol-submit { margin: 0 0 14px; }
-    .ol-name-row { display: flex; gap: 8px; }
+    .ol-name-row { display: flex; gap: 8px; margin-bottom: 8px; }
     .ol-name-input {
       flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px;
       border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05);
       color: #f8fafc; font-family: inherit; font-size: 14px; font-weight: 600;
     }
     .ol-name-input::placeholder { color: #94a3b8; }
+    .ol-email { width: 100%; }
     .ol-submit-btn {
       padding: 12px 16px; border: none; border-radius: 12px; cursor: pointer;
       background: linear-gradient(135deg, #ffd166 0%, #ffb703 100%); color: #231300;
@@ -427,6 +428,7 @@
     }
     .ol-submit-btn:disabled { opacity: 0.55; cursor: default; }
     .ol-submit-msg { margin-top: 8px; font-size: 12px; color: #94a3b8; min-height: 15px; }
+    .ol-privacy { margin-top: 2px; font-size: 11px; color: #64748b; }
     #orbit-board {
       max-width: 520px; margin: 22px auto 34px; padding: 20px 22px; border-radius: 20px;
       background: linear-gradient(180deg, rgba(22,30,48,0.96), rgba(12,17,29,0.98));
@@ -448,6 +450,58 @@
     #orbit-board .ol-perf { color: #94a3b8; font-size: 12px; font-variant-numeric: tabular-nums; }
     #orbit-board .ol-score { font-weight: 900; font-variant-numeric: tabular-nums; }
     #orbit-board .ol-empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 8px 0 2px; }
+
+    /* --- EXTRAS pack (hosted version) --- */
+    .ex-bar {
+      width: 100%; max-width: 560px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; z-index: 10; margin-top: 10px; flex-wrap: wrap;
+    }
+    .ex-modes { display: flex; gap: 6px; }
+    .ex-mode {
+      padding: 8px 13px; border-radius: 999px; background: var(--panel);
+      border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+      font-family: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: 0.02em;
+      backdrop-filter: blur(10px); transition: all 0.15s ease;
+    }
+    .ex-mode.active { color: #231300; background: linear-gradient(135deg, #ffd166, #ffb703); border-color: transparent; }
+    .ex-stats { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ex-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      font-size: 12.5px; font-weight: 700; backdrop-filter: blur(10px);
+      font-variant-numeric: tabular-nums;
+    }
+    .ex-btn { cursor: pointer; font-family: inherit; }
+    .ex-btn:hover { background: rgba(34, 38, 62, 0.9); }
+    .ex-lives { color: #fb7185; letter-spacing: 2px; }
+    .ex-card { max-height: 88%; overflow-y: auto; text-align: left; width: min(380px, 92vw); }
+    .ex-xpwrap { margin-bottom: 14px; }
+    .ex-xpbar { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .ex-xpfill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s ease; }
+    .ex-xptext { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+    .ex-section {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--gold); margin: 16px 0 8px;
+    }
+    .ex-section:first-of-type { margin-top: 2px; }
+    .ex-daily {
+      padding: 11px 12px; border-radius: 14px; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08); font-size: 13.5px; font-weight: 600; line-height: 1.45;
+    }
+    .ex-daily .ex-daily-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 3px; }
+    .ex-daily.done { border-color: rgba(251,191,36,0.5); }
+    .ex-shop-item .theme-status.owned { color: #4ade80; }
+    .ex-shop-item .theme-status.afford { color: var(--gold); }
+    .ex-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ex-badge {
+      padding: 6px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid rgba(251,191,36,0.55); color: var(--gold); background: rgba(251,191,36,0.1);
+    }
+    .ex-badge.locked { border-color: rgba(255,255,255,0.1); color: var(--muted); background: rgba(255,255,255,0.03); }
+    .ex-go { margin: 0 0 12px; }
+    .ex-go-line { font-size: 12.5px; color: #94a3b8; line-height: 1.5; }
+    .ex-go-line:empty { display: none; }
+    .ex-go-badges { color: var(--gold); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -490,6 +544,21 @@
       </div>
     </header>
 
+    <div class="ex-bar" id="exBar">
+      <div class="ex-modes">
+        <button class="ex-mode active" id="exModeClassic" type="button">Classic</button>
+        <button class="ex-mode" id="exModeBlitz" type="button">⚡ Blitz 30s</button>
+      </div>
+      <div class="ex-stats">
+        <span class="ex-pill ex-lives" id="exLives" title="Lives">♥♥♥</span>
+        <span class="ex-pill" id="exTimer" style="display:none">⏱ 30</span>
+        <span class="ex-pill" id="exLevel">LV 1</span>
+        <span class="ex-pill" id="exShards">◆ 0</span>
+        <button class="ex-pill ex-btn" id="exOpenBtn" type="button">Shop · Daily · Badges</button>
+      </div>
+    </div>
+
+
     <main class="stage" id="stage">
       <canvas id="gameCanvas"></canvas>
 
@@ -509,12 +578,20 @@
             </div>
           </div>
           
+          <div class="ex-go" id="exGoBox">
+            <div class="ex-go-line" id="exGoXp"></div>
+            <div class="ex-go-line" id="exGoDaily"></div>
+            <div class="ex-go-line ex-go-badges" id="exGoBadges"></div>
+          </div>
+          
           <div class="ol-submit" id="olSubmit" style="display:none">
             <div class="ol-name-row">
               <input id="olName" class="ol-name-input" type="text" maxlength="14" placeholder="Your name for the board" autocomplete="off" />
               <button id="olSubmitBtn" class="ol-submit-btn" type="button">Post Score</button>
             </div>
+            <input id="olEmail" class="ol-name-input ol-email" type="email" maxlength="254" placeholder="Email — required to post your top score" autocomplete="email" />
             <div id="olSubmitMsg" class="ol-submit-msg"></div>
+            <div class="ol-privacy">Your email is never shown on the public board.</div>
           </div>
           <button class="retry-btn" id="retryBtn" type="button">Play Again</button>
         </div>
@@ -529,6 +606,26 @@
           <div class="theme-meta">Unlock palettes by landing snaps across runs.</div>
           <div class="theme-list" id="themeList"></div>
           <button class="close-btn" id="closeThemeBtn" type="button">Back to Game</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="extrasOverlay">
+        <div class="card ex-card">
+          <div class="theme-header">
+            <span class="theme-title">Extras</span>
+            <span class="stat-label" id="exPanelMeta"></span>
+          </div>
+          <div class="ex-xpwrap">
+            <div class="ex-xpbar"><div class="ex-xpfill" id="exXpFill" style="width:0%"></div></div>
+            <div class="ex-xptext" id="exXpText"></div>
+          </div>
+          <div class="ex-section">Daily Challenge</div>
+          <div class="ex-daily" id="exDailyBox"></div>
+          <div class="ex-section">Upgrade Shop</div>
+          <div class="theme-list" id="exShopList"></div>
+          <div class="ex-section">Badges</div>
+          <div class="ex-badges" id="exBadgeGrid"></div>
+          <button class="close-btn" id="exCloseBtn" type="button" style="margin-top:16px">Back to Game</button>
         </div>
       </div>
     </main>
@@ -870,11 +967,13 @@
         const level = state.score;
         state.baseSpan = Math.max(0.32, 0.78 - level * 0.0085);
         state.targetSpan = state.baseSpan;
+        if (extrasHas('magnet')) { state.baseSpan *= 1.15; state.targetSpan = state.baseSpan; }
 
         // Milestone 30+: Hyper Surge every 5th point (faster, worth +3)
         state.isSurgeSnap = level >= 30 && level % 5 === 0;
         const baseSpeed = Math.min(4.75, 2.15 + level * 0.042);
         state.orbSpeed = state.isSurgeSnap ? baseSpeed * 1.24 : baseSpeed;
+        if (extrasHas('slowmo')) state.orbSpeed *= 0.92;
 
         // Milestone 12+: Subtle drift
         if (level >= 12) {
@@ -920,6 +1019,7 @@
         updateHUD();
         applyThemeCSS();
         gameOverOverlay.classList.remove('visible');
+        extrasOnReset();
         appEl.classList.remove('fever-bg');
       }
 
@@ -972,7 +1072,7 @@
 
       // Input Action
       function handleAction() {
-        if (themeOverlay.classList.contains('visible')) return;
+        if (themeOverlay.classList.contains('visible') || extrasOverlay.classList.contains('visible')) return;
         if (state.slowMoTimer > 0) return;
 
         ensureAudio();
@@ -1015,6 +1115,7 @@
           }
 
           state.totalSnaps += 1;
+          extrasOnSnap(isPerfect);
 
           // Check theme unlock notification
           const newlyUnlocked = THEMES.find(t => t.req === state.totalSnaps);
@@ -1025,6 +1126,7 @@
 
           if (!state.fever && state.perfectMeter >= 5) {
             state.fever = true;
+            extrasOnFever();
             state.shield = true;
             playFeverStart();
             addCallout('FEVER + SHIELD!', '#fbbf24', -56);
@@ -1096,7 +1198,7 @@
           } else {
             const missGap = diff - (halfSpan + forgiveness);
             const isNearMiss = missGap <= 0.2;
-            triggerGameOver(isNearMiss);
+            handleMissWithExtras(isNearMiss);
           }
         }
       }
@@ -1131,10 +1233,11 @@
           setTimeout(playNewBestSound, 220);
         }
 
-        gameOverBadge.textContent = isNewBest ? 'New Record!' : isNearMiss ? 'So Close!' : 'Missed';
+        gameOverBadge.textContent = blitzTimeUp ? 'Time Up!' : isNewBest ? 'New Record!' : isNearMiss ? 'So Close!' : 'Missed';
         gameOverBadge.classList.toggle('record', isNewBest);
         finalScoreEl.textContent = state.score;
         if (window.__orbitOnGameOver) window.__orbitOnGameOver(state.score, state.maxStreak);
+        extrasOnGameOver();
         modalBestEl.textContent = state.best;
         modalStreakEl.textContent = state.maxStreak;
 
@@ -1187,6 +1290,7 @@
               state.targetAngle = normalizeAngle(state.targetAngle + state.targetDrift * dt);
             }
             updateAdaptiveBeat();
+            extrasTick(rawDt);
           }
 
           state.trail.push({ angle: state.orbAngle, life: 1, hue: (performance.now() * 0.15) % 360 });
@@ -1462,6 +1566,384 @@
         resetGame(false);
         requestAnimationFrame(tick);
       };
+
+      // ================= EXTRAS PACK (hosted edition) =================
+      // Lives, XP/levels/badges, daily challenge, upgrade shop, Blitz mode.
+      // State persists in its own localStorage key, separate from the game save.
+      const EXTRAS_KEY = 'orbit_snap_extras_v1';
+      const extrasOverlay = document.getElementById('extrasOverlay');
+      const exLivesEl = document.getElementById('exLives');
+      const exTimerEl = document.getElementById('exTimer');
+      const exLevelEl = document.getElementById('exLevel');
+      const exShardsEl = document.getElementById('exShards');
+      const exModeClassicBtn = document.getElementById('exModeClassic');
+      const exModeBlitzBtn = document.getElementById('exModeBlitz');
+      const exGoXp = document.getElementById('exGoXp');
+      const exGoDaily = document.getElementById('exGoDaily');
+      const exGoBadges = document.getElementById('exGoBadges');
+
+      function extrasDefault() {
+        return {
+          xp: 0, shards: 0, perfects: 0, fevers: 0, runs: 0,
+          bestScore: 0, bestStreak: 0, blitzBest: 0, dailiesDone: 0,
+          upgrades: { magnet: false, slowmo: false, shield: false, extralife: false },
+          badges: [],
+          daily: { date: '', kind: '', label: '', target: 0, progress: 0, done: false }
+        };
+      }
+      function extrasLoad() {
+        const d = extrasDefault();
+        try {
+          const raw = localStorage.getItem(EXTRAS_KEY);
+          if (!raw) return d;
+          const p = JSON.parse(raw);
+          return {
+            ...d, ...p,
+            upgrades: { ...d.upgrades, ...(p.upgrades || {}) },
+            daily: { ...d.daily, ...(p.daily || {}) },
+            badges: Array.isArray(p.badges) ? p.badges : []
+          };
+        } catch { return d; }
+      }
+      const ex = extrasLoad();
+      function extrasSave() {
+        try { localStorage.setItem(EXTRAS_KEY, JSON.stringify(ex)); } catch {}
+      }
+      function extrasHas(id) { return !!ex.upgrades[id]; }
+
+      let exMode = 'classic';           // 'classic' | 'blitz'
+      let exLives = 3;
+      let exBlitzLeft = 0;
+      let blitzTimeUp = false;
+      let exRunPerfects = 0;
+      let exRunSnaps = 0;
+      let exRunXp = 0;
+      let exLastTimerShown = -1;
+      window.__orbitMode = 'classic';
+
+      // ----- Levels -----
+      function exLevelBase(level) { return 20 * (level - 1) * (level - 1); }
+      function exLevelFor(xp) { return Math.floor(Math.sqrt(Math.max(0, xp) / 20)) + 1; }
+
+      // ----- Daily challenge (seeded by the date; same all day) -----
+      function exTodayStr() {
+        const d = new Date();
+        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      }
+      function exDailyGen() {
+        const now = new Date();
+        const start = new Date(now.getFullYear(), 0, 0);
+        const doy = Math.floor((now - start) / 86400000);
+        const kinds = [
+          { kind: 'perfects', target: 6 + (doy % 4), label: 'Land %n% Perfects today' },
+          { kind: 'streak',   target: 10 + (doy % 3) * 2, label: 'Hit a streak of %n% in one run' },
+          { kind: 'score',    target: 40 + (doy % 5) * 10, label: 'Score %n% in one run' },
+          { kind: 'snaps',    target: 25 + (doy % 4) * 5, label: 'Snap %n% orbs today' }
+        ];
+        const g = kinds[doy % kinds.length];
+        return { kind: g.kind, target: g.target, label: g.label.replace('%n%', g.target) };
+      }
+      function exEnsureDaily() {
+        const t = exTodayStr();
+        if (ex.daily.date !== t) {
+          const g = exDailyGen();
+          ex.daily = { date: t, kind: g.kind, label: g.label, target: g.target, progress: 0, done: false };
+          extrasSave();
+        }
+      }
+      function exCheckDaily() {
+        exEnsureDaily();
+        if (!ex.daily.done && ex.daily.progress >= ex.daily.target) {
+          ex.daily.done = true;
+          ex.dailiesDone += 1;
+          ex.xp += 10;
+          ex.shards += 5;
+          addCallout('DAILY DONE! +10 XP +5 ◆', '#fbbf24', -88);
+          extrasSave();
+        }
+      }
+
+      // ----- Shop -----
+      const EX_SHOP = [
+        { id: 'magnet',    name: 'Magnet',       price: 15, desc: 'Snap zone 15% wider, every run.' },
+        { id: 'shield',    name: 'Streak Shield', price: 15, desc: 'Start every run with a shield armed.' },
+        { id: 'slowmo',    name: 'Slow-Mo',      price: 20, desc: 'The orb runs 8% slower, every run.' },
+        { id: 'extralife', name: 'Extra Life',   price: 30, desc: 'Start Classic runs with 4 lives.' }
+      ];
+
+      // ----- Badges -----
+      const EX_BADGES = [
+        { id: 'first',   name: 'First Snap',            test: () => state.totalSnaps >= 1 },
+        { id: 'perf10',  name: 'Sharp Shooter · 10 Perfects', test: () => ex.perfects >= 10 },
+        { id: 'perf50',  name: 'Deadeye · 50 Perfects', test: () => ex.perfects >= 50 },
+        { id: 'streak10', name: 'On Fire · Streak 10',  test: () => ex.bestStreak >= 10 },
+        { id: 'streak25', name: 'Untouchable · Streak 25', test: () => ex.bestStreak >= 25 },
+        { id: 'score50', name: 'Half Century · Score 50', test: () => ex.bestScore >= 50 },
+        { id: 'score100', name: 'Century · Score 100',  test: () => ex.bestScore >= 100 },
+        { id: 'fever5',  name: 'Fever Pitch · 5 Fevers', test: () => ex.fevers >= 5 },
+        { id: 'blitz15', name: 'Blitz Runner · 15 Snaps', test: () => ex.blitzBest >= 15 },
+        { id: 'daily1',  name: 'Daily Grind · 1 Challenge', test: () => ex.dailiesDone >= 1 },
+        { id: 'daily7',  name: 'Week Warrior · 7 Challenges', test: () => ex.dailiesDone >= 7 },
+        { id: 'shop1',   name: 'First Upgrade',         test: () => EX_SHOP.some(s => ex.upgrades[s.id]) },
+        { id: 'fullkit', name: 'Full Kit · All Upgrades', test: () => EX_SHOP.every(s => ex.upgrades[s.id]) }
+      ];
+      function extrasCheckBadges() {
+        const earned = [];
+        for (const b of EX_BADGES) {
+          if (!ex.badges.includes(b.id) && b.test()) {
+            ex.badges.push(b.id);
+            earned.push(b.name);
+          }
+        }
+        return earned;
+      }
+
+      // ----- Game hooks -----
+      function extrasOnReset() {
+        exEnsureDaily();
+        exLives = extrasHas('extralife') ? 4 : 3;
+        exBlitzLeft = 30;
+        exLastTimerShown = -1;
+        blitzTimeUp = false;
+        exRunPerfects = 0;
+        exRunSnaps = 0;
+        exRunXp = 0;
+        window.__orbitMode = exMode;
+        if (extrasHas('shield')) state.shield = true;
+        extrasRenderBar();
+      }
+
+      function extrasOnSnap(isPerfect) {
+        exRunSnaps += 1;
+        const gain = isPerfect ? 3 : 1;
+        ex.xp += gain;
+        exRunXp += gain;
+        if (isPerfect) {
+          exRunPerfects += 1;
+          ex.perfects += 1;
+          ex.shards += 1;
+          if (ex.daily.kind === 'perfects' && !ex.daily.done) {
+            ex.daily.progress = Math.min(ex.daily.target, ex.daily.progress + 1);
+          }
+        }
+        if (ex.daily.kind === 'snaps' && !ex.daily.done) {
+          ex.daily.progress = Math.min(ex.daily.target, ex.daily.progress + 1);
+        }
+        exCheckDaily();
+        extrasSave();
+        extrasRenderBar();
+      }
+
+      function extrasOnFever() {
+        ex.fevers += 1;
+        extrasSave();
+      }
+
+      function handleMissWithExtras(isNearMiss) {
+        if (exMode === 'blitz') {
+          // In Blitz a miss costs the streak, never the run.
+          state.streak = 0;
+          state.perfectMeter = 0;
+          state.fever = false;
+          state.shake = 8;
+          state.missFlash = 0.7;
+          playMissSound();
+          addCallout('MISS!', '#fb7185', -54);
+          state.direction *= -1;
+          spawnTarget(state.orbAngle);
+          updateHUD();
+          return;
+        }
+        if (exLives > 1) {
+          exLives -= 1;
+          state.streak = 0;
+          state.perfectMeter = 0;
+          state.fever = false;
+          state.shake = 10;
+          state.missFlash = 0.8;
+          playMissSound();
+          emitParticles(state.orbAngle, '#f43f5e', 22, 1.1);
+          addCallout(exLives === 1 ? 'LAST LIFE!' : 'LIFE LOST — ' + exLives + ' LEFT', '#fb7185', -54);
+          if (isNearMiss) {
+            state.slowMoTimer = 0.24;
+            state.nearMissAngle = state.orbAngle;
+          }
+          state.direction *= -1;
+          spawnTarget(state.orbAngle);
+          updateHUD();
+          extrasRenderBar();
+          return;
+        }
+        triggerGameOver(isNearMiss);
+      }
+
+      function extrasTick(dt) {
+        if (exMode !== 'blitz' || state.phase !== 'playing') return;
+        exBlitzLeft -= dt;
+        if (exBlitzLeft <= 0) {
+          exBlitzLeft = 0;
+          blitzTimeUp = true;
+          // Blitz scores never touch the Classic best / ghost marker.
+          const savedBest = state.best;
+          const savedAngle = state.bestAngle;
+          triggerGameOver(false);
+          if (state.best !== savedBest) {
+            state.best = savedBest;
+            state.bestAngle = savedAngle;
+            writeSave();
+            bestScoreEl.textContent = savedBest;
+            modalBestEl.textContent = savedBest;
+          }
+          return;
+        }
+        const shown = Math.ceil(exBlitzLeft);
+        if (shown !== exLastTimerShown) {
+          exLastTimerShown = shown;
+          exTimerEl.textContent = '⏱ ' + shown;
+        }
+      }
+
+      function extrasOnGameOver() {
+        ex.runs += 1;
+        if (exMode === 'blitz') {
+          if (exRunSnaps > ex.blitzBest) ex.blitzBest = exRunSnaps;
+          if (exRunSnaps >= 10) ex.shards += 2;
+        } else {
+          const bonus = Math.floor(state.score / 10);
+          ex.xp += bonus;
+          exRunXp += bonus;
+        }
+        if (state.score > ex.bestScore) ex.bestScore = state.score;
+        if (state.maxStreak > ex.bestStreak) ex.bestStreak = state.maxStreak;
+        if (exMode === 'classic' && !ex.daily.done) {
+          if (ex.daily.kind === 'streak') ex.daily.progress = Math.max(ex.daily.progress, state.maxStreak);
+          if (ex.daily.kind === 'score') ex.daily.progress = Math.max(ex.daily.progress, state.score);
+        }
+        exCheckDaily();
+        const newBadges = extrasCheckBadges();
+        extrasSave();
+        extrasRenderBar();
+        extrasFillGameOver(newBadges);
+      }
+
+      function extrasFillGameOver(newBadges) {
+        const lvl = exLevelFor(ex.xp);
+        exGoXp.textContent = '+' + exRunXp + ' XP this run · Level ' + lvl + ' · ◆ ' + ex.shards;
+        exGoDaily.textContent = ex.daily.done
+          ? 'Daily challenge complete! +10 XP · +5 ◆'
+          : 'Daily: ' + ex.daily.label + ' — ' + Math.min(ex.daily.progress, ex.daily.target) + '/' + ex.daily.target;
+        exGoBadges.textContent = newBadges.length ? 'New badge: ' + newBadges.join(' · ') : '';
+      }
+
+      // ----- Bar + panel rendering -----
+      function extrasRenderBar() {
+        const lvl = exLevelFor(ex.xp);
+        exLevelEl.textContent = 'LV ' + lvl;
+        exShardsEl.textContent = '◆ ' + ex.shards;
+        if (exMode === 'blitz') {
+          exLivesEl.style.display = 'none';
+          exTimerEl.style.display = '';
+          exTimerEl.textContent = '⏱ ' + Math.max(0, Math.ceil(exBlitzLeft));
+        } else {
+          exTimerEl.style.display = 'none';
+          exLivesEl.style.display = '';
+          exLivesEl.textContent = '♥'.repeat(Math.max(0, exLives)) + '♡'.repeat(Math.max(0, (extrasHas('extralife') ? 4 : 3) - exLives));
+        }
+        exModeClassicBtn.classList.toggle('active', exMode === 'classic');
+        exModeBlitzBtn.classList.toggle('active', exMode === 'blitz');
+      }
+
+      function extrasRenderPanel() {
+        exEnsureDaily();
+        const lvl = exLevelFor(ex.xp);
+        const base = exLevelBase(lvl);
+        const next = exLevelBase(lvl + 1);
+        document.getElementById('exPanelMeta').textContent = 'Level ' + lvl + ' · ' + ex.runs + ' runs';
+        document.getElementById('exXpFill').style.width = Math.min(100, Math.round(((ex.xp - base) / (next - base)) * 100)) + '%';
+        document.getElementById('exXpText').textContent = ex.xp + ' XP · ' + (next - ex.xp) + ' XP to Level ' + (lvl + 1) + ' · ◆ ' + ex.shards + ' shards (earn 1 per Perfect)';
+        const dailyBox = document.getElementById('exDailyBox');
+        dailyBox.classList.toggle('done', ex.daily.done);
+        dailyBox.innerHTML = '';
+        const dMain = document.createElement('div');
+        dMain.textContent = (ex.daily.done ? '✓ ' : '') + ex.daily.label;
+        const dSub = document.createElement('div');
+        dSub.className = 'ex-daily-sub';
+        dSub.textContent = ex.daily.done
+          ? 'Complete — +10 XP and +5 ◆ banked. New challenge tomorrow.'
+          : 'Progress: ' + Math.min(ex.daily.progress, ex.daily.target) + ' / ' + ex.daily.target + ' · Reward: +10 XP +5 ◆';
+        dailyBox.append(dMain, dSub);
+        const shopList = document.getElementById('exShopList');
+        shopList.innerHTML = '';
+        for (const item of EX_SHOP) {
+          const owned = extrasHas(item.id);
+          const afford = !owned && ex.shards >= item.price;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'theme-item ex-shop-item ' + (owned ? 'unlocked' : afford ? 'unlocked' : 'locked');
+          const status = owned ? 'Owned' : '◆ ' + item.price;
+          btn.innerHTML =
+            '<span class="theme-left"><span>' +
+            '<div class="theme-name">' + item.name + '</div>' +
+            '<div class="theme-req">' + item.desc + '</div>' +
+            '</span></span>' +
+            '<span class="theme-status ' + (owned ? 'owned' : afford ? 'afford' : '') + '">' + status + '</span>';
+          if (afford) {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              extrasBuy(item.id);
+            });
+          }
+          shopList.appendChild(btn);
+        }
+        const grid = document.getElementById('exBadgeGrid');
+        grid.innerHTML = '';
+        for (const b of EX_BADGES) {
+          const s = document.createElement('span');
+          const has = ex.badges.includes(b.id);
+          s.className = 'ex-badge' + (has ? '' : ' locked');
+          s.textContent = (has ? '🏅 ' : '🔒 ') + b.name;
+          grid.appendChild(s);
+        }
+      }
+
+      function extrasBuy(id) {
+        const item = EX_SHOP.find(s => s.id === id);
+        if (!item || extrasHas(id) || ex.shards < item.price) return;
+        ex.shards -= item.price;
+        ex.upgrades[id] = true;
+        extrasCheckBadges();
+        extrasSave();
+        // Apply immediately where it makes sense mid-session.
+        if (id === 'shield' && state.phase !== 'playing') state.shield = true;
+        if (id === 'extralife') exLives = Math.max(exLives, 4);
+        extrasRenderBar();
+        extrasRenderPanel();
+      }
+
+      function extrasSetMode(mode) {
+        if (state.phase === 'playing' || mode === exMode) return;
+        exMode = mode;
+        resetGame(false);
+      }
+
+      exModeClassicBtn.addEventListener('click', (e) => { e.stopPropagation(); extrasSetMode('classic'); });
+      exModeBlitzBtn.addEventListener('click', (e) => { e.stopPropagation(); extrasSetMode('blitz'); });
+      document.getElementById('exOpenBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        extrasRenderPanel();
+        extrasOverlay.classList.add('visible');
+      });
+      document.getElementById('exCloseBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        extrasOverlay.classList.remove('visible');
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape') extrasOverlay.classList.remove('visible');
+      });
+
+      exEnsureDaily();
+      extrasRenderBar();
     })();
   </script>
 
@@ -1475,15 +1957,18 @@
     SUPABASE_URL: "https://zjyagdtzkedvnegcasgn.supabase.co",
     SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpqeWFnZHR6a2Vkdm5lZ2Nhc2duIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjIxNjIsImV4cCI6MjEwOTQ5ODE2Mn0.CglSF5PFghG6zwtz5GU-pcT73nR2BY5Y6_4ZAELgNTA",
     TABLE: "orbit_snap_scores",
+    EMAILS_TABLE: "orbit_snap_emails",
     TOP_N: 25
   };
 
   const rowsEl = document.getElementById('olRows');
   const submitBox = document.getElementById('olSubmit');
   const nameInput = document.getElementById('olName');
+  const emailInput = document.getElementById('olEmail');
   const submitBtn = document.getElementById('olSubmitBtn');
   const submitMsg = document.getElementById('olSubmitMsg');
   let pending = null;
+  let emailSavedKey = '';
 
   const headers = () => ({
     'apikey': ORBIT_CONFIG.SUPABASE_ANON_KEY,
@@ -1493,6 +1978,12 @@
 
   function cleanName(raw) {
     return (raw || '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+  }
+  function cleanEmail(raw) {
+    return (raw || '').trim().slice(0, 254);
+  }
+  function validEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   }
 
   function renderRows(rows) {
@@ -1530,35 +2021,63 @@
 
   window.__orbitOnGameOver = (score, maxStreak) => {
     pending = { score, max_streak: maxStreak };
-    if (!score || score <= 0) { submitBox.style.display = 'none'; return; }
+    // Only Classic runs post to the public board; Blitz keeps a local best.
+    if (!score || score <= 0 || window.__orbitMode === 'blitz') {
+      submitBox.style.display = 'none';
+      return;
+    }
     submitBox.style.display = 'block';
     submitBtn.disabled = false;
     submitBtn.textContent = 'Post Score';
     submitMsg.textContent = '';
     try {
-      const saved = localStorage.getItem('orbit_snap_name');
-      if (saved && !nameInput.value) nameInput.value = saved;
+      const savedName = localStorage.getItem('orbit_snap_name');
+      if (savedName && !nameInput.value) nameInput.value = savedName;
+      const savedEmail = localStorage.getItem('orbit_snap_email');
+      if (savedEmail && !emailInput.value) emailInput.value = savedEmail;
     } catch (e) {}
   };
 
   submitBtn.addEventListener('click', async () => {
     if (!pending) return;
     const name = cleanName(nameInput.value) || 'Anonymous';
+    const email = cleanEmail(emailInput.value);
+    if (!validEmail(email)) {
+      submitMsg.textContent = 'Enter a valid email to post your top score.';
+      return;
+    }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Posting…';
+    const saveKey = name + '|' + email + '|' + pending.score;
     try {
+      // 1) Save the email first (private, insert-only table — never displayed).
+      if (emailSavedKey !== saveKey) {
+        const eres = await fetch(ORBIT_CONFIG.SUPABASE_URL + '/rest/v1/' + ORBIT_CONFIG.EMAILS_TABLE, {
+          method: 'POST',
+          headers: Object.assign(headers(), { 'Prefer': 'return=minimal' }),
+          body: JSON.stringify({ name, email, score: pending.score })
+        });
+        if (!eres.ok) throw new Error('email ' + eres.status);
+        emailSavedKey = saveKey;
+      }
+      // 2) Post the score to the public board.
       const res = await fetch(ORBIT_CONFIG.SUPABASE_URL + '/rest/v1/' + ORBIT_CONFIG.TABLE, {
         method: 'POST',
         headers: Object.assign(headers(), { 'Prefer': 'return=minimal' }),
         body: JSON.stringify({ name, score: pending.score, max_streak: pending.max_streak })
       });
       if (!res.ok) throw new Error('post ' + res.status);
-      try { localStorage.setItem('orbit_snap_name', name); } catch (e) {}
+      try {
+        localStorage.setItem('orbit_snap_name', name);
+        localStorage.setItem('orbit_snap_email', email);
+      } catch (e) {}
       submitMsg.textContent = 'Posted! You are on the public board.';
       submitBtn.textContent = 'Posted ✓';
       loadBoard();
     } catch (e) {
-      submitMsg.textContent = 'Could not post — check your connection and try again.';
+      submitMsg.textContent = emailSavedKey === saveKey
+        ? 'Email saved, but the score did not post — tap Post again to retry just the score.'
+        : 'Could not post — check your connection and try again.';
       submitBtn.disabled = false;
       submitBtn.textContent = 'Post Score';
     }
@@ -1567,6 +2086,7 @@
   submitBox.addEventListener('pointerdown', (e) => e.stopPropagation());
   submitBox.addEventListener('click', (e) => e.stopPropagation());
   nameInput.addEventListener('keydown', (e) => e.stopPropagation());
+  emailInput.addEventListener('keydown', (e) => e.stopPropagation());
 
   loadBoard();
 })();
