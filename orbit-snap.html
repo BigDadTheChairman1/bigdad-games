@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORBIT SNAP — One-Tap Arcade</title>
+  <style>
+    :root {
+      --bg: #080910;
+      --panel: rgba(18, 20, 34, 0.8);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f4f6ff;
+      --muted: #8b93b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --gold: #fbbf24;
+      --pink: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px 18px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.08) 0%, rgba(8, 9, 16, 0) 62%);
+      transition: background 0.4s ease;
+    }
+
+    .app.fever-bg {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.16) 0%, rgba(244, 63, 94, 0.06) 45%, rgba(8, 9, 16, 0) 70%);
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-value {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .streak-pill {
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .streak-pill.active {
+      border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
+    }
+
+    .streak-pill.fever {
+      border-color: rgba(251, 191, 36, 0.75);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
+    }
+
+    .streak-pill.fever .stat-value {
+      color: var(--gold);
+    }
+
+    .icon-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(34, 38, 62, 0.9);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .unlock-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+      display: none;
+    }
+
+    .unlock-dot.show {
+      display: block;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 560px;
+      min-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.96);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 20;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .card {
+      width: min(336px, 90vw);
+      padding: 22px 20px 20px;
+      border-radius: 24px;
+      background: rgba(14, 16, 28, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(16px);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      background: rgba(244, 63, 94, 0.18);
+      color: #fb7185;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .badge.record {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .final-score {
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0 6px;
+    }
+
+    .sub-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+
+    .sub-box {
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .sub-box .lbl {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 3px;
+    }
+
+    .sub-box .val {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .retry-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.3);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .retry-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .retry-btn:active {
+      transform: scale(0.97);
+    }
+
+    .theme-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .theme-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .theme-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .theme-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .theme-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .theme-item.unlocked:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .theme-item.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .theme-item.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .theme-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .theme-name {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .theme-req {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .theme-status {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .theme-item.locked .theme-status {
+      color: var(--muted);
+    }
+
+    .close-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .footer {
+      width: 100%;
+      max-width: 560px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.4;
+      z-index: 10;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      margin: 0 2px;
+    }
+  
+    /* --- Public scoreboard additions (hosted version) --- */
+    html, body { height: auto; overflow: visible; }
+    .app { height: 100vh; height: 100dvh; min-height: 540px; }
+    .ol-submit { margin: 0 0 14px; }
+    .ol-name-row { display: flex; gap: 8px; }
+    .ol-name-input {
+      flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05);
+      color: #f8fafc; font-family: inherit; font-size: 14px; font-weight: 600;
+    }
+    .ol-name-input::placeholder { color: #94a3b8; }
+    .ol-submit-btn {
+      padding: 12px 16px; border: none; border-radius: 12px; cursor: pointer;
+      background: linear-gradient(135deg, #ffd166 0%, #ffb703 100%); color: #231300;
+      font-family: inherit; font-size: 14px; font-weight: 800; white-space: nowrap;
+    }
+    .ol-submit-btn:disabled { opacity: 0.55; cursor: default; }
+    .ol-submit-msg { margin-top: 8px; font-size: 12px; color: #94a3b8; min-height: 15px; }
+    #orbit-board {
+      max-width: 520px; margin: 22px auto 34px; padding: 20px 22px; border-radius: 20px;
+      background: linear-gradient(180deg, rgba(22,30,48,0.96), rgba(12,17,29,0.98));
+      border: 1px solid rgba(255,255,255,0.12); color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    #orbit-board h3 {
+      font-size: 13px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; color: #ffd166; margin: 0 0 12px; text-align: center;
+    }
+    #orbit-board .ol-row {
+      display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px;
+      padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 14px; align-items: baseline;
+    }
+    #orbit-board .ol-row:last-child { border-bottom: none; }
+    #orbit-board .ol-rank { color: #94a3b8; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #orbit-board .ol-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #orbit-board .ol-perf { color: #94a3b8; font-size: 12px; font-variant-numeric: tabular-nums; }
+    #orbit-board .ol-score { font-weight: 900; font-variant-numeric: tabular-nums; }
+    #orbit-board .ol-empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 8px 0 2px; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="hud">
+      <div class="stat-pill">
+        <span class="stat-label">Best</span>
+        <span class="stat-value" id="bestScoreEl">0</span>
+      </div>
+
+      <div class="stat-pill streak-pill" id="streakPill">
+        <span class="stat-label" id="streakLabel">Streak</span>
+        <span class="stat-value" id="streakEl">0</span>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Themes" title="Themes">
+          <span class="unlock-dot" id="unlockDot"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Toggle sound" title="Toggle sound">
+          <svg id="soundOnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="gameCanvas"></canvas>
+
+      <div class="overlay" id="gameOverOverlay">
+        <div class="card">
+          <div class="badge" id="gameOverBadge">Missed</div>
+          <div class="stat-label">Final Score</div>
+          <div class="final-score" id="finalScoreEl">0</div>
+          <div class="sub-stats">
+            <div class="sub-box">
+              <div class="lbl">Best</div>
+              <div class="val" id="modalBestEl">0</div>
+            </div>
+            <div class="sub-box">
+              <div class="lbl">Max Streak</div>
+              <div class="val" id="modalStreakEl">0</div>
+            </div>
+          </div>
+          
+          <div class="ol-submit" id="olSubmit" style="display:none">
+            <div class="ol-name-row">
+              <input id="olName" class="ol-name-input" type="text" maxlength="14" placeholder="Your name for the board" autocomplete="off" />
+              <button id="olSubmitBtn" class="ol-submit-btn" type="button">Post Score</button>
+            </div>
+            <div id="olSubmitMsg" class="ol-submit-msg"></div>
+          </div>
+          <button class="retry-btn" id="retryBtn" type="button">Play Again</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="themeOverlay">
+        <div class="card">
+          <div class="theme-header">
+            <span class="theme-title">Themes &amp; Trails</span>
+            <span class="stat-label" id="totalSnapsLabel">0 Snaps</span>
+          </div>
+          <div class="theme-meta">Unlock palettes by landing snaps across runs.</div>
+          <div class="theme-list" id="themeList"></div>
+          <button class="close-btn" id="closeThemeBtn" type="button">Back to Game</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer" id="footerHint">
+      Tap anywhere or press <span class="kbd">Space</span> inside the zone &bull; Twists unlock every 10 pts
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'orbit_snap_save_v2';
+      const TAU = Math.PI * 2;
+
+      const THEMES = [
+        {
+          id: 'cyber',
+          name: 'Cyber Cyan',
+          req: 0,
+          accent: '#38bdf8',
+          accent2: '#6366f1',
+          glow: 'rgba(56, 189, 248, 0.09)',
+          rainbow: false
+        },
+        {
+          id: 'solar',
+          name: 'Solar Flare',
+          req: 15,
+          accent: '#fb923c',
+          accent2: '#f43f5e',
+          glow: 'rgba(251, 146, 60, 0.1)',
+          rainbow: false
+        },
+        {
+          id: 'mint',
+          name: 'Toxic Mint',
+          req: 40,
+          accent: '#34d399',
+          accent2: '#a3e635',
+          glow: 'rgba(52, 211, 153, 0.1)',
+          rainbow: false
+        },
+        {
+          id: 'prism',
+          name: 'Void Prism',
+          req: 80,
+          accent: '#c084fc',
+          accent2: '#f472b6',
+          glow: 'rgba(192, 132, 252, 0.11)',
+          rainbow: true
+        }
+      ];
+
+      // DOM
+      const appEl = document.getElementById('app');
+      const stageEl = document.getElementById('stage');
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const bestScoreEl = document.getElementById('bestScoreEl');
+      const streakEl = document.getElementById('streakEl');
+      const streakLabel = document.getElementById('streakLabel');
+      const streakPill = document.getElementById('streakPill');
+      const muteBtn = document.getElementById('muteBtn');
+      const themeBtn = document.getElementById('themeBtn');
+      const unlockDot = document.getElementById('unlockDot');
+      const soundOnIcon = document.getElementById('soundOnIcon');
+      const soundOffIcon = document.getElementById('soundOffIcon');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const gameOverBadge = document.getElementById('gameOverBadge');
+      const finalScoreEl = document.getElementById('finalScoreEl');
+      const modalBestEl = document.getElementById('modalBestEl');
+      const modalStreakEl = document.getElementById('modalStreakEl');
+      const retryBtn = document.getElementById('retryBtn');
+      const themeOverlay = document.getElementById('themeOverlay');
+      const themeListEl = document.getElementById('themeList');
+      const totalSnapsLabel = document.getElementById('totalSnapsLabel');
+      const closeThemeBtn = document.getElementById('closeThemeBtn');
+
+      // Audio Engine + Adaptive Streak Beat
+      let audioCtx = null;
+      let muted = false;
+      let nextBeatTime = 0;
+      let beatStep = 0;
+
+      const SCALE = [
+        523.25, 587.33, 659.25, 783.99, 880.00,
+        1046.50, 1174.66, 1318.51, 1567.98, 1760.00,
+        2093.00
+      ];
+      const BASS_NOTES = [130.81, 130.81, 146.83, 164.81, 130.81, 196.00, 164.81, 146.83];
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            audioCtx = new AudioContext();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.16, slideTo = null, atTime = null) {
+        if (muted || !audioCtx) return;
+        const now = atTime ?? audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playHitSound(streak, isPerfect, isFever) {
+        ensureAudio();
+        const idx = Math.min(streak, SCALE.length - 1);
+        const base = SCALE[idx];
+        if (isPerfect) {
+          playTone(base, 0.18, 'triangle', 0.2);
+          playTone(base * 1.5, 0.22, 'sine', 0.12);
+          if (isFever) playTone(base * 2, 0.25, 'sine', 0.09);
+        } else {
+          playTone(base * 0.75, 0.13, 'sine', 0.14);
+        }
+      }
+
+      function playFeverStart() {
+        ensureAudio();
+        playTone(523.25, 0.14, 'triangle', 0.18, 1046.5);
+        setTimeout(() => playTone(783.99, 0.22, 'triangle', 0.16, 1567.98), 70);
+      }
+
+      function playShieldSave() {
+        ensureAudio();
+        playTone(440, 0.18, 'sawtooth', 0.12, 220);
+        playTone(660, 0.22, 'sine', 0.14, 330);
+      }
+
+      function playMissSound() {
+        ensureAudio();
+        playTone(170, 0.28, 'sawtooth', 0.18, 55);
+        playTone(120, 0.3, 'triangle', 0.16, 42);
+      }
+
+      function playNewBestSound() {
+        ensureAudio();
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => playTone(f, 0.24, 'triangle', 0.14), i * 65);
+        });
+      }
+
+      function updateAdaptiveBeat() {
+        if (muted || !audioCtx || state.phase !== 'playing' || state.slowMoTimer > 0) return;
+        const now = audioCtx.currentTime;
+        const stepInterval = Math.max(0.14, 0.28 - state.orbSpeed * 0.025);
+        if (now >= nextBeatTime) {
+          // Layer 1: Warm sub-bass pulse on even steps
+          if (beatStep % 2 === 0) {
+            const bassFreq = BASS_NOTES[(beatStep / 2) % BASS_NOTES.length];
+            playTone(bassFreq, 0.14, 'sine', 0.065, null, now);
+          }
+          // Layer 2: Soft off-beat tick at streak >= 3
+          if (state.streak >= 3 && beatStep % 2 === 1) {
+            playTone(1800, 0.035, 'triangle', 0.028, 900, now);
+          }
+          // Layer 3: Subtle synth arp at streak >= 6
+          if (state.streak >= 6) {
+            const arp = SCALE[(beatStep + state.streak) % 5] * 0.5;
+            playTone(arp, 0.09, 'sine', 0.035, null, now);
+          }
+          beatStep += 1;
+          nextBeatTime = now + stepInterval;
+        }
+      }
+
+      // Persistence
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { best: 0, bestAngle: null, totalSnaps: 0, themeId: 'cyber', seenThemes: ['cyber'] };
+          const parsed = JSON.parse(raw);
+          return {
+            best: Number.isFinite(parsed.best) ? parsed.best : 0,
+            bestAngle: typeof parsed.bestAngle === 'number' ? parsed.bestAngle : null,
+            totalSnaps: Number.isFinite(parsed.totalSnaps) ? parsed.totalSnaps : 0,
+            themeId: typeof parsed.themeId === 'string' ? parsed.themeId : 'cyber',
+            seenThemes: Array.isArray(parsed.seenThemes) ? parsed.seenThemes : ['cyber']
+          };
+        } catch {
+          return { best: 0, bestAngle: null, totalSnaps: 0, themeId: 'cyber', seenThemes: ['cyber'] };
+        }
+      }
+
+      function writeSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            best: state.best,
+            bestAngle: state.bestAngle,
+            totalSnaps: state.totalSnaps,
+            themeId: state.themeId,
+            seenThemes: state.seenThemes
+          }));
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+
+      const initialSave = loadSave();
+
+      // Game State
+      const state = {
+        phase: 'ready', // 'ready' | 'playing' | 'gameover'
+        score: 0,
+        best: initialSave.best,
+        bestAngle: initialSave.bestAngle,
+        passedBestThisRun: false,
+        totalSnaps: initialSave.totalSnaps,
+        themeId: initialSave.themeId,
+        seenThemes: initialSave.seenThemes,
+        streak: 0,
+        maxStreak: 0,
+        perfectMeter: 0,
+        fever: false,
+        shield: false,
+        orbAngle: -Math.PI / 2,
+        orbSpeed: 2.15,
+        direction: 1,
+        targetAngle: Math.PI / 2,
+        baseSpan: 0.78,
+        targetSpan: 0.78,
+        targetDrift: 0,
+        isSurgeSnap: false,
+        isGhostZone: false,
+        pulsePhase: 0,
+        bonusActive: false,
+        bonusAngle: 0,
+        slowMoTimer: 0,
+        nearMissAngle: null,
+        shake: 0,
+        hitFlash: 0,
+        missFlash: 0,
+        gameOverTime: 0,
+        lastTime: 0,
+        trail: [],
+        particles: [],
+        waves: [],
+        callouts: []
+      };
+
+      function getActiveTheme() {
+        return THEMES.find(t => t.id === state.themeId) || THEMES[0];
+      }
+
+      function applyThemeCSS() {
+        const t = getActiveTheme();
+        document.documentElement.style.setProperty('--accent', t.accent);
+        document.documentElement.style.setProperty('--accent-2', t.accent2);
+        if (!state.fever) {
+          appEl.style.background = `radial-gradient(circle at 50% 50%, ${t.glow} 0%, rgba(8, 9, 16, 0) 62%)`;
+        } else {
+          appEl.style.background = '';
+        }
+      }
+
+      function checkUnseenThemes() {
+        const hasNew = THEMES.some(t => state.totalSnaps >= t.req && !state.seenThemes.includes(t.id));
+        unlockDot.classList.toggle('show', hasNew);
+      }
+
+      function renderThemeModal() {
+        totalSnapsLabel.textContent = `${state.totalSnaps} Snaps`;
+        themeListEl.innerHTML = '';
+        for (const t of THEMES) {
+          const unlocked = state.totalSnaps >= t.req;
+          if (unlocked && !state.seenThemes.includes(t.id)) {
+            state.seenThemes.push(t.id);
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `theme-item ${unlocked ? 'unlocked' : 'locked'} ${state.themeId === t.id ? 'selected' : ''}`;
+          btn.innerHTML = `
+            <span class="theme-left">
+              <span class="swatch" style="background: linear-gradient(135deg, ${t.accent}, ${t.accent2});"></span>
+              <span>
+                <div class="theme-name">${t.name}</div>
+                <div class="theme-req">${t.req === 0 ? 'Starter palette' : `Unlock at ${t.req} total snaps`}</div>
+              </span>
+            </span>
+            <span class="theme-status">${state.themeId === t.id ? 'Active' : unlocked ? 'Select' : `${Math.min(state.totalSnaps, t.req)}/${t.req}`}</span>
+          `;
+          if (unlocked) {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.themeId = t.id;
+              writeSave();
+              applyThemeCSS();
+              renderThemeModal();
+            });
+          }
+          themeListEl.appendChild(btn);
+        }
+        writeSave();
+        checkUnseenThemes();
+      }
+
+      bestScoreEl.textContent = state.best;
+      applyThemeCSS();
+      checkUnseenThemes();
+
+      // Utility
+      function normalizeAngle(a) {
+        let res = a % TAU;
+        if (res < 0) res += TAU;
+        return res;
+      }
+
+      function angleDiff(a, b) {
+        let d = normalizeAngle(a) - normalizeAngle(b);
+        if (d > Math.PI) d -= TAU;
+        if (d < -Math.PI) d += TAU;
+        return d;
+      }
+
+      function spawnTarget(avoidAngle) {
+        const minOffset = 1.65;
+        const maxOffset = 4.6;
+        const offset = minOffset + Math.random() * (maxOffset - minOffset);
+        state.targetAngle = normalizeAngle(avoidAngle + state.direction * offset);
+
+        const level = state.score;
+        state.baseSpan = Math.max(0.32, 0.78 - level * 0.0085);
+        state.targetSpan = state.baseSpan;
+
+        // Milestone 30+: Hyper Surge every 5th point (faster, worth +3)
+        state.isSurgeSnap = level >= 30 && level % 5 === 0;
+        const baseSpeed = Math.min(4.75, 2.15 + level * 0.042);
+        state.orbSpeed = state.isSurgeSnap ? baseSpeed * 1.24 : baseSpeed;
+
+        // Milestone 12+: Subtle drift
+        if (level >= 12) {
+          const driftMag = Math.min(0.65, (level - 11) * 0.028);
+          state.targetDrift = (Math.random() < 0.5 ? -1 : 1) * driftMag;
+        } else {
+          state.targetDrift = 0;
+        }
+
+        // Milestone 20+: Occasional Ghost Zone (fades briefly mid-orbit)
+        state.isGhostZone = level >= 20 && Math.random() < 0.35;
+
+        // Golden bonus orb
+        state.bonusActive = level >= 3 && Math.random() < 0.28;
+        if (state.bonusActive) {
+          state.bonusAngle = normalizeAngle(state.targetAngle + Math.PI + (Math.random() - 0.5) * 0.7);
+        }
+      }
+
+      function resetGame(startImmediately = false) {
+        state.phase = startImmediately ? 'playing' : 'ready';
+        state.score = 0;
+        state.passedBestThisRun = false;
+        state.streak = 0;
+        state.maxStreak = 0;
+        state.perfectMeter = 0;
+        state.fever = false;
+        state.shield = false;
+        state.orbAngle = -Math.PI / 2;
+        state.direction = 1;
+        state.slowMoTimer = 0;
+        state.nearMissAngle = null;
+        state.shake = 0;
+        state.hitFlash = 0;
+        state.missFlash = 0;
+        state.trail = [];
+        state.particles = [];
+        state.waves = [];
+        state.callouts = [];
+        beatStep = 0;
+        nextBeatTime = audioCtx ? audioCtx.currentTime + 0.05 : 0;
+        spawnTarget(state.orbAngle);
+        updateHUD();
+        applyThemeCSS();
+        gameOverOverlay.classList.remove('visible');
+        appEl.classList.remove('fever-bg');
+      }
+
+      function updateHUD() {
+        bestScoreEl.textContent = state.best;
+        streakEl.textContent = state.fever ? `${state.streak} 🔥` : state.streak;
+        streakLabel.textContent = state.fever ? 'Fever' : 'Streak';
+        streakPill.classList.toggle('active', state.streak >= 2 && !state.fever);
+        streakPill.classList.toggle('fever', state.fever);
+        appEl.classList.toggle('fever-bg', state.fever);
+        applyThemeCSS();
+      }
+
+      // Visual FX
+      let cx = 0;
+      let cy = 0;
+      let ringRadius = 120;
+
+      function emitParticles(angle, color, count = 18, speedScale = 1) {
+        const px = cx + Math.cos(angle) * ringRadius;
+        const py = cy + Math.sin(angle) * ringRadius;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * TAU;
+          const spd = (80 + Math.random() * 210) * speedScale;
+          state.particles.push({
+            x: px,
+            y: py,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            size: 2 + Math.random() * 3.5,
+            life: 1,
+            decay: 1.4 + Math.random() * 1.2,
+            color
+          });
+        }
+      }
+
+      function emitWave(color, maxScale = 1.45) {
+        state.waves.push({
+          radius: ringRadius,
+          maxRadius: ringRadius * maxScale,
+          life: 1,
+          color
+        });
+      }
+
+      function addCallout(text, color, yOffset = -44) {
+        state.callouts.push({ text, color, yOffset, life: 1 });
+      }
+
+      // Input Action
+      function handleAction() {
+        if (themeOverlay.classList.contains('visible')) return;
+        if (state.slowMoTimer > 0) return;
+
+        ensureAudio();
+
+        if (state.phase === 'gameover') {
+          if (performance.now() - state.gameOverTime > 320) {
+            resetGame(true);
+          }
+          return;
+        }
+
+        if (state.phase === 'ready') {
+          state.phase = 'playing';
+          nextBeatTime = audioCtx ? audioCtx.currentTime + 0.05 : 0;
+        }
+
+        const diff = Math.abs(angleDiff(state.orbAngle, state.targetAngle));
+        const halfSpan = state.targetSpan / 2;
+        const forgiveness = 0.055;
+        const theme = getActiveTheme();
+
+        if (diff <= halfSpan + forgiveness) {
+          const isPerfect = diff <= halfSpan * 0.36;
+          let points = state.fever ? 2 : 1;
+          if (state.isSurgeSnap) points += 2;
+          if (isPerfect) {
+            points += state.fever ? 2 : 1;
+            state.streak += 1;
+            state.perfectMeter = Math.min(5, state.perfectMeter + 1);
+          } else {
+            state.streak += 1;
+            state.perfectMeter = Math.max(0, state.perfectMeter - 1);
+            if (state.fever && state.perfectMeter === 0) {
+              state.fever = false;
+            }
+          }
+
+          if (state.streak > state.maxStreak) {
+            state.maxStreak = state.streak;
+          }
+
+          state.totalSnaps += 1;
+
+          // Check theme unlock notification
+          const newlyUnlocked = THEMES.find(t => t.req === state.totalSnaps);
+          if (newlyUnlocked) {
+            addCallout(`UNLOCKED: ${newlyUnlocked.name.toUpperCase()}!`, newlyUnlocked.accent, -74);
+            checkUnseenThemes();
+          }
+
+          if (!state.fever && state.perfectMeter >= 5) {
+            state.fever = true;
+            state.shield = true;
+            playFeverStart();
+            addCallout('FEVER + SHIELD!', '#fbbf24', -56);
+            emitWave('#fbbf24', 1.7);
+          } else {
+            playHitSound(state.streak, isPerfect, state.fever);
+          }
+
+          const prevScore = state.score;
+          state.score += points;
+
+          if (state.best > 0 && !state.passedBestThisRun && prevScore <= state.best && state.score > state.best) {
+            state.passedBestThisRun = true;
+            addCallout('NEW RECORD!', '#fbbf24', -72);
+            emitWave('#fbbf24', 1.65);
+          }
+
+          if (state.score > state.best) {
+            state.best = state.score;
+          }
+          writeSave();
+
+          const fxColor = isPerfect ? (state.fever ? '#fbbf24' : theme.accent) : '#cbd5e1';
+          emitParticles(state.orbAngle, fxColor, isPerfect ? 26 : 14, isPerfect ? 1.25 : 0.85);
+          emitWave(fxColor, isPerfect ? 1.48 : 1.28);
+          state.hitFlash = isPerfect ? 1 : 0.55;
+          state.shake = isPerfect ? 6 : 2.5;
+
+          if (state.isSurgeSnap) {
+            addCallout(`SURGE +${points}!`, '#fb7185', -52);
+          } else if (isPerfect) {
+            addCallout(state.fever ? `PERFECT +${points}` : 'PERFECT!', fxColor, -52);
+          } else {
+            addCallout(`+${points}`, '#cbd5e1', -46);
+          }
+
+          // Milestone announcements
+          if (prevScore < 10 && state.score >= 10) addCallout('TWIST: PULSING ZONES!', theme.accent, -76);
+          else if (prevScore < 20 && state.score >= 20) addCallout('TWIST: GHOST ZONES!', theme.accent, -76);
+          else if (prevScore < 30 && state.score >= 30) addCallout('TWIST: HYPER SURGE!', '#fb7185', -76);
+
+          state.direction *= -1;
+          spawnTarget(state.orbAngle);
+          updateHUD();
+        } else if (state.bonusActive && Math.abs(angleDiff(state.orbAngle, state.bonusAngle)) <= 0.24) {
+          state.bonusActive = false;
+          state.totalSnaps += 1;
+          state.score += 3;
+          state.perfectMeter = Math.min(5, state.perfectMeter + 2);
+          if (state.score > state.best) state.best = state.score;
+          writeSave();
+          playHitSound(state.streak + 2, true, true);
+          emitParticles(state.orbAngle, '#fbbf24', 28, 1.3);
+          addCallout('BONUS +3!', '#fbbf24', -52);
+          updateHUD();
+        } else {
+          if (state.shield) {
+            state.shield = false;
+            state.fever = false;
+            state.perfectMeter = 0;
+            state.streak = 0;
+            state.shake = 10;
+            state.missFlash = 0.6;
+            playShieldSave();
+            emitParticles(state.orbAngle, '#f43f5e', 20, 1);
+            addCallout('SHIELD SAVED!', '#fb7185', -54);
+            state.direction *= -1;
+            updateHUD();
+          } else {
+            const missGap = diff - (halfSpan + forgiveness);
+            const isNearMiss = missGap <= 0.2;
+            triggerGameOver(isNearMiss);
+          }
+        }
+      }
+
+      function triggerGameOver(isNearMiss = false) {
+        if (state.score >= state.best && state.score > 0) {
+          state.best = state.score;
+          state.bestAngle = state.orbAngle;
+          writeSave();
+        }
+
+        if (isNearMiss) {
+          state.slowMoTimer = 0.24;
+          state.nearMissAngle = state.orbAngle;
+          addCallout('SO CLOSE!', '#fb7185', -56);
+        } else {
+          state.slowMoTimer = 0;
+          state.nearMissAngle = null;
+        }
+
+        state.phase = 'gameover';
+        state.gameOverTime = performance.now();
+        state.shake = 16;
+        state.missFlash = 1;
+        state.fever = false;
+        state.shield = false;
+        emitParticles(state.orbAngle, '#f43f5e', 34, 1.35);
+        playMissSound();
+
+        const isNewBest = state.score > 0 && state.score >= state.best;
+        if (isNewBest) {
+          setTimeout(playNewBestSound, 220);
+        }
+
+        gameOverBadge.textContent = isNewBest ? 'New Record!' : isNearMiss ? 'So Close!' : 'Missed';
+        gameOverBadge.classList.toggle('record', isNewBest);
+        finalScoreEl.textContent = state.score;
+        if (window.__orbitOnGameOver) window.__orbitOnGameOver(state.score, state.maxStreak);
+        modalBestEl.textContent = state.best;
+        modalStreakEl.textContent = state.maxStreak;
+
+        updateHUD();
+        setTimeout(() => {
+          if (state.phase === 'gameover') {
+            gameOverOverlay.classList.add('visible');
+          }
+        }, isNearMiss ? 420 : 260);
+      }
+
+      function resizeCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cx = rect.width / 2;
+        cy = rect.height / 2;
+        ringRadius = Math.max(76, Math.min(rect.width, rect.height) * 0.34);
+      }
+
+      function tick(now) {
+        if (!state.lastTime) state.lastTime = now;
+        const rawDt = Math.min(0.05, (now - state.lastTime) / 1000);
+        state.lastTime = now;
+
+        update(rawDt);
+        render();
+        requestAnimationFrame(tick);
+      }
+
+      function update(rawDt) {
+        let dt = rawDt;
+        if (state.slowMoTimer > 0) {
+          state.slowMoTimer = Math.max(0, state.slowMoTimer - rawDt);
+          dt = rawDt * 0.18;
+        }
+
+        if (state.phase === 'playing' || state.phase === 'ready' || state.slowMoTimer > 0) {
+          const speed = state.phase === 'ready' ? 1.5 : state.orbSpeed;
+          state.orbAngle = normalizeAngle(state.orbAngle + state.direction * speed * dt);
+
+          if (state.phase === 'playing') {
+            state.pulsePhase += dt * 4.2;
+            if (state.score >= 10) {
+              state.targetSpan = state.baseSpan * (1 + Math.sin(state.pulsePhase) * 0.16);
+            }
+            if (state.targetDrift !== 0) {
+              state.targetAngle = normalizeAngle(state.targetAngle + state.targetDrift * dt);
+            }
+            updateAdaptiveBeat();
+          }
+
+          state.trail.push({ angle: state.orbAngle, life: 1, hue: (performance.now() * 0.15) % 360 });
+          if (state.trail.length > 20) state.trail.shift();
+        }
+
+        for (let i = state.trail.length - 1; i >= 0; i--) {
+          state.trail[i].life -= dt * 4.5;
+          if (state.trail[i].life <= 0) state.trail.splice(i, 1);
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        for (let i = state.waves.length - 1; i >= 0; i--) {
+          const w = state.waves[i];
+          w.life -= dt * 2.4;
+          w.radius = ringRadius + (w.maxRadius - ringRadius) * (1 - w.life);
+          if (w.life <= 0) state.waves.splice(i, 1);
+        }
+
+        for (let i = state.callouts.length - 1; i >= 0; i--) {
+          const c = state.callouts[i];
+          c.life -= dt * 1.4;
+          c.yOffset -= dt * 28;
+          if (c.life <= 0) state.callouts.splice(i, 1);
+        }
+
+        state.shake = Math.max(0, state.shake - rawDt * 42);
+        state.hitFlash = Math.max(0, state.hitFlash - rawDt * 3.5);
+        state.missFlash = Math.max(0, state.missFlash - rawDt * 2.8);
+      }
+
+      function render() {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const theme = getActiveTheme();
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.save();
+        if (state.shake > 0.2) {
+          const sx = (Math.random() - 0.5) * state.shake * 1.5;
+          const sy = (Math.random() - 0.5) * state.shake * 1.5;
+          ctx.translate(sx, sy);
+        }
+
+        // Shockwaves
+        for (const wave of state.waves) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, wave.radius, 0, TAU);
+          ctx.strokeStyle = wave.color;
+          ctx.globalAlpha = Math.max(0, wave.life * 0.45);
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Base Track
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius, 0, TAU);
+        ctx.strokeStyle = state.missFlash > 0
+          ? `rgba(244, 63, 94, ${0.25 + state.missFlash * 0.65})`
+          : state.fever
+            ? 'rgba(251, 191, 36, 0.22)'
+            : 'rgba(255, 255, 255, 0.1)';
+        ctx.lineWidth = 14;
+        ctx.stroke();
+
+        // Ghost Best Marker
+        if (state.best > 0 && state.bestAngle !== null && !state.passedBestThisRun) {
+          const gx = cx + Math.cos(state.bestAngle) * (ringRadius + 20);
+          const gy = cy + Math.sin(state.bestAngle) * (ringRadius + 20);
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(state.bestAngle + Math.PI / 4);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.72)';
+          ctx.fillRect(-4, -4, 8, 8);
+          ctx.restore();
+        }
+
+        // Fever Charge Inner Ring
+        if (state.perfectMeter > 0 || state.fever) {
+          const meterFrac = state.fever ? 1 : state.perfectMeter / 5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringRadius - 18, -Math.PI / 2, -Math.PI / 2 + TAU * meterFrac);
+          ctx.strokeStyle = state.fever ? '#fbbf24' : theme.accent;
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // Shield Halo
+        if (state.shield) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringRadius + 18, 0, TAU);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+          ctx.setLineDash([8, 8]);
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Target Zone Arc (with Ghost Zone fade if active)
+        const startA = state.targetAngle - state.targetSpan / 2;
+        const endA = state.targetAngle + state.targetSpan / 2;
+        const zoneColor = state.fever ? '#fbbf24' : state.isSurgeSnap ? '#fb7185' : theme.accent;
+        const ghostAlpha = state.isGhostZone && state.phase === 'playing'
+          ? 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(performance.now() * 0.0055))
+          : 1;
+
+        ctx.save();
+        ctx.globalAlpha = ghostAlpha;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius, startA, endA);
+        ctx.strokeStyle = zoneColor;
+        ctx.shadowColor = zoneColor;
+        ctx.shadowBlur = 18 + state.hitFlash * 16;
+        ctx.lineWidth = 16;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        // Bullseye Tick
+        const bullSpan = state.targetSpan * 0.28;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius, state.targetAngle - bullSpan / 2, state.targetAngle + bullSpan / 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.85 * ghostAlpha;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Golden Bonus Orb
+        if (state.bonusActive && state.phase === 'playing') {
+          const bx = cx + Math.cos(state.bonusAngle) * ringRadius;
+          const by = cy + Math.sin(state.bonusAngle) * ringRadius;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(bx, by, 7, 0, TAU);
+          ctx.fillStyle = '#fbbf24';
+          ctx.shadowColor = '#fbbf24';
+          ctx.shadowBlur = 14;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Orb Trail
+        for (const t of state.trail) {
+          const tx = cx + Math.cos(t.angle) * ringRadius;
+          const ty = cy + Math.sin(t.angle) * ringRadius;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 8 * t.life, 0, TAU);
+          ctx.fillStyle = state.fever
+            ? '#fbbf24'
+            : theme.rainbow
+              ? `hsl(${t.hue}, 90%, 68%)`
+              : theme.accent;
+          ctx.globalAlpha = t.life * 0.38;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Player Orb
+        const ox = cx + Math.cos(state.orbAngle) * ringRadius;
+        const oy = cy + Math.sin(state.orbAngle) * ringRadius;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ox, oy, 11, 0, TAU);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = state.fever ? '#fbbf24' : theme.accent;
+        ctx.shadowBlur = 20;
+        ctx.fill();
+        ctx.restore();
+
+        // Particles
+        for (const p of state.particles) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, TAU);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Center Score & Prompts
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (state.phase === 'ready') {
+          ctx.fillStyle = '#f4f6ff';
+          ctx.font = `800 ${Math.round(ringRadius * 0.24)}px Inter, sans-serif`;
+          ctx.fillText('ORBIT SNAP', cx, cy - 10);
+          ctx.fillStyle = '#8b93b8';
+          ctx.font = `600 13px Inter, sans-serif`;
+          ctx.fillText('TAP OR PRESS SPACE', cx, cy + 20);
+        } else {
+          ctx.fillStyle = state.fever ? '#fbbf24' : '#f4f6ff';
+          ctx.font = `800 ${Math.round(ringRadius * 0.56)}px Inter, sans-serif`;
+          ctx.fillText(String(state.score), cx, cy + 2);
+        }
+
+        // Callouts
+        for (const c of state.callouts) {
+          ctx.fillStyle = c.color;
+          ctx.globalAlpha = Math.max(0, c.life);
+          ctx.font = '800 14px Inter, sans-serif';
+          ctx.fillText(c.text, cx, cy + c.yOffset);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // Event Listeners
+      stageEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.overlay')) return;
+        e.preventDefault();
+        handleAction();
+      });
+
+      retryBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        resetGame(true);
+      });
+
+      themeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        renderThemeModal();
+        themeOverlay.classList.add('visible');
+      });
+
+      closeThemeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        themeOverlay.classList.remove('visible');
+      });
+
+      muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        muted = !muted;
+        soundOnIcon.style.display = muted ? 'none' : 'block';
+        soundOffIcon.style.display = muted ? 'block' : 'none';
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape' && themeOverlay.classList.contains('visible')) {
+          themeOverlay.classList.remove('visible');
+          return;
+        }
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          if (!e.repeat) {
+            handleAction();
+          }
+        } else if (e.code === 'KeyM') {
+          muteBtn.click();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        resizeCanvas();
+        resetGame(false);
+        requestAnimationFrame(tick);
+      };
+    })();
+  </script>
+
+<div id="orbit-board">
+  <h3>🏆 Public Scoreboard — Top 25</h3>
+  <div id="olRows"><div class="ol-empty">Loading…</div></div>
+</div>
+<script>
+(() => {
+  const ORBIT_CONFIG = {
+    SUPABASE_URL: "https://zjyagdtzkedvnegcasgn.supabase.co",
+    SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpqeWFnZHR6a2Vkdm5lZ2Nhc2duIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjIxNjIsImV4cCI6MjEwOTQ5ODE2Mn0.CglSF5PFghG6zwtz5GU-pcT73nR2BY5Y6_4ZAELgNTA",
+    TABLE: "orbit_snap_scores",
+    TOP_N: 25
+  };
+
+  const rowsEl = document.getElementById('olRows');
+  const submitBox = document.getElementById('olSubmit');
+  const nameInput = document.getElementById('olName');
+  const submitBtn = document.getElementById('olSubmitBtn');
+  const submitMsg = document.getElementById('olSubmitMsg');
+  let pending = null;
+
+  const headers = () => ({
+    'apikey': ORBIT_CONFIG.SUPABASE_ANON_KEY,
+    'Authorization': 'Bearer ' + ORBIT_CONFIG.SUPABASE_ANON_KEY,
+    'Content-Type': 'application/json'
+  });
+
+  function cleanName(raw) {
+    return (raw || '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+  }
+
+  function renderRows(rows) {
+    rowsEl.textContent = '';
+    if (!rows || !rows.length) {
+      const d = document.createElement('div');
+      d.className = 'ol-empty';
+      d.textContent = 'No scores yet — be the first on the board.';
+      rowsEl.appendChild(d);
+      return;
+    }
+    rows.forEach((r, i) => {
+      const row = document.createElement('div');
+      row.className = 'ol-row';
+      const rank = document.createElement('span'); rank.className = 'ol-rank'; rank.textContent = (i + 1) + '.';
+      const name = document.createElement('span'); name.className = 'ol-name'; name.textContent = r.name || 'Anonymous';
+      const perf = document.createElement('span'); perf.className = 'ol-perf'; perf.textContent = 'streak ' + (r.max_streak || 0);
+      const score = document.createElement('span'); score.className = 'ol-score'; score.textContent = r.score;
+      row.append(rank, name, perf, score);
+      rowsEl.appendChild(row);
+    });
+  }
+
+  async function loadBoard() {
+    try {
+      const url = ORBIT_CONFIG.SUPABASE_URL + '/rest/v1/' + ORBIT_CONFIG.TABLE +
+        '?select=name,score,max_streak&order=score.desc,created_at.asc&limit=' + ORBIT_CONFIG.TOP_N;
+      const res = await fetch(url, { headers: headers() });
+      if (!res.ok) throw new Error('load ' + res.status);
+      renderRows(await res.json());
+    } catch (e) {
+      rowsEl.innerHTML = '<div class="ol-empty">Scoreboard unavailable right now — the game still works.</div>';
+    }
+  }
+
+  window.__orbitOnGameOver = (score, maxStreak) => {
+    pending = { score, max_streak: maxStreak };
+    if (!score || score <= 0) { submitBox.style.display = 'none'; return; }
+    submitBox.style.display = 'block';
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Post Score';
+    submitMsg.textContent = '';
+    try {
+      const saved = localStorage.getItem('orbit_snap_name');
+      if (saved && !nameInput.value) nameInput.value = saved;
+    } catch (e) {}
+  };
+
+  submitBtn.addEventListener('click', async () => {
+    if (!pending) return;
+    const name = cleanName(nameInput.value) || 'Anonymous';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Posting…';
+    try {
+      const res = await fetch(ORBIT_CONFIG.SUPABASE_URL + '/rest/v1/' + ORBIT_CONFIG.TABLE, {
+        method: 'POST',
+        headers: Object.assign(headers(), { 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({ name, score: pending.score, max_streak: pending.max_streak })
+      });
+      if (!res.ok) throw new Error('post ' + res.status);
+      try { localStorage.setItem('orbit_snap_name', name); } catch (e) {}
+      submitMsg.textContent = 'Posted! You are on the public board.';
+      submitBtn.textContent = 'Posted ✓';
+      loadBoard();
+    } catch (e) {
+      submitMsg.textContent = 'Could not post — check your connection and try again.';
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Post Score';
+    }
+  });
+
+  submitBox.addEventListener('pointerdown', (e) => e.stopPropagation());
+  submitBox.addEventListener('click', (e) => e.stopPropagation());
+  nameInput.addEventListener('keydown', (e) => e.stopPropagation());
+
+  loadBoard();
+})();
+</script>
+</body>
+</html>
