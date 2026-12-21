@@ -4,7 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TAP — One-Tap Arcade</title>
+  <meta name="description" content="Play TAP, a one-tap arcade timing game with Classic and Blitz 30s modes, unlockable themes, daily challenges, badges, and a top-25 public scoreboard.">
   <style>
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     :root {
       --bg: #080910;
       --panel: rgba(18, 20, 34, 0.8);
@@ -435,7 +448,7 @@
       border: 1px solid rgba(255,255,255,0.12); color: #f8fafc;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    #orbit-board h3 {
+    #orbit-board h2 {
       font-size: 13px; font-weight: 800; letter-spacing: 0.14em;
       text-transform: uppercase; color: #ffd166; margin: 0 0 12px; text-align: center;
     }
@@ -505,6 +518,7 @@
   </style>
 </head>
 <body>
+  <h1 class="sr-only">TAP — One-Tap Arcade</h1>
   <div class="app" id="app">
     <header class="hud">
       <div class="stat-pill">
@@ -1948,7 +1962,7 @@
   </script>
 
 <div id="orbit-board">
-  <h3>🏆 Public Scoreboard — Top 25</h3>
+  <h2>🏆 Public Scoreboard — Top 25</h2>
   <div id="olRows"><div class="ol-empty">Loading…</div></div>
 </div>
 <script>
